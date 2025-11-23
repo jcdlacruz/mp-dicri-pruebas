@@ -20,3 +20,22 @@ services:
 # Definición de los volúmenes (para persistencia de datos)
 volumes:
   sqlserver_data: {}
+
+# 2. Servicio de Backend (API)
+backend:
+  build:
+    context: ./backend # Ruta al Dockerfile
+    dockerfile: Dockerfile
+  ports:
+    - "3000:3000"
+  environment:
+    # Pasa las variables de entorno, incluyendo la clave DB_SERVER: db
+    DB_USER: ${DB_USER}
+    DB_PASSWORD: ${DB_PASSWORD}
+    DB_SERVER: db 
+    DB_DATABASE: ${DB_DATABASE}
+    JWT_SECRET: ${JWT_SECRET}
+    PORT: 3000
+  depends_on:
+    - db 
+  restart: always
