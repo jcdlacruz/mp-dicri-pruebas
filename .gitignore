@@ -1,0 +1,17 @@
+# Dependencias
+node_modules/
+
+# Archivos de Entorno (Contraseñas de DB, JWT secrets, etc.)
+.env
+.env.local
+*.log
+
+# Build artifacts (Frontend)
+/frontend/dicri-frontend/dist
+
+# Editores
+.vscode/
+
+# Docker Volumes y temporales
+# Ignora la carpeta de datos de SQL Server
+/sqlserver_data
