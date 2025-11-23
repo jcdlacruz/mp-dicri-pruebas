@@ -1,36 +1,21 @@
+-- =======================================================
+-- SP_EnviarARevision
+-- Propósito: Cambia el estado del expediente a 'REVISION' para que el coordinador lo vea.
+-- =======================================================
 CREATE PROCEDURE SP_EnviarARevision
-    @ID_Expediente INT,
-    @ID_Tecnico_Ejecutor INT -- Para validar que solo el técnico a cargo o un supervisor pueda hacerlo
+    @IDExpediente INT
 AS
 BEGIN
     SET NOCOUNT ON;
-    DECLARE @EstadoActual VARCHAR(50);
-    
-    SELECT @EstadoActual = Estado
-    FROM Expediente
-    WHERE ID_Expediente = @ID_Expediente;
 
-    -- 1. Validación de existencia
-    IF @EstadoActual IS NULL
-    BEGIN
-        RAISERROR('El Expediente especificado no existe.', 16, 1);
-        RETURN;
-    END
-
-    -- 2. Validación de estado
-    IF @EstadoActual IN ('REVISION', 'APROBADO')
-    BEGIN
-        RAISERROR('El expediente ya está en revisión o ya fue aprobado.', 16, 1);
-        RETURN;
-    END
-
-    -- 3. Actualización de estado
+    -- Solo permitimos el cambio si el estado actual es REGISTRADO o RECHAZADO
     UPDATE Expediente
     SET 
-        Estado = 'REVISION',
-        Fecha_Actualizacion = GETDATE()
-    WHERE ID_Expediente = @ID_Expediente;
-    
-    SELECT 'OK' AS Resultado;
+        Estado = 'REVISION'
+    WHERE 
+        ID_Expediente = @IDExpediente
+        AND Estado IN ('REGISTRADO', 'RECHAZADO');
+        
+    -- Opcional: Podrías añadir un RAISERROR aquí si no se actualiza ninguna fila.
 END
 GO

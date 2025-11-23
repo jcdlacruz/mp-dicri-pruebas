@@ -38,7 +38,7 @@ const ReportesPage = () => {
 
         try {
             const response = await API.get('/expedientes/reporte', {
-                params: filtros
+                params: filtros // { fechaInicio, fechaFin, estado }
             });
             setReportData(response.data);
         } catch (err) {

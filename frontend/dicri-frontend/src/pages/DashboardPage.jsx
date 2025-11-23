@@ -1,154 +1,167 @@
 // frontend/dicri-frontend/src/pages/DashboardPage.jsx
-import React, { useState, useEffect } from 'react';
+
+import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
+import { AuthContext } from '../context/AuthContext'; // 🔑 Importa tu contexto
 import { 
-    Container, 
-    Typography, 
-    Button, 
-    CircularProgress, 
-    Alert, 
-    Box, 
-    Table, 
-    TableBody, 
-    TableCell, 
-    TableContainer, 
-    TableHead, 
-    TableRow, 
-    Paper 
+    Container, Typography, Box, Alert, CircularProgress,
+    Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Button 
 } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import SendIcon from '@mui/icons-material/Send';
+import FolderIcon from '@mui/icons-material/Folder';
+import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 
 const DashboardPage = () => {
-    const { user } = useAuth();
     const navigate = useNavigate();
+    const { usuario } = useContext(AuthContext); 
+    
     const [expedientes, setExpedientes] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
+    const fetchExpedientes = async () => {
+        // Detener si el usuario no está cargado
+        if (!usuario || !usuario.Rol) {
+            setLoading(false);
+            return;
+        }
+
+        setLoading(true);
+        setError(null);
+        
+        // Determina el filtro: Coordinador='REVISION', Técnico='' (todos sus)
+        const estadoFiltro = usuario.Rol === 'Coordinador' ? 'REVISION' : ''; 
+        
+        try {
+            const response = await API.get('/expedientes/reporte', {
+                params: {
+                    estado: estadoFiltro,
+                }
+            });
+            
+            // 🔑 El JSON ya está validado, solo nos aseguramos de que sea un array
+            if (Array.isArray(response.data)) {
+                 setExpedientes(response.data);
+            } else {
+                 setExpedientes([]);
+                 console.error("API devolvió datos en formato incorrecto (no array):", response.data);
+            }
+
+        } catch (err) {
+            console.error("Error al cargar expedientes:", err);
+            setError('Error al cargar la lista de expedientes.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // 🔑 El useEffect se dispara solo una vez al cargar el componente, 
+    // y cuando el objeto 'usuario' esté disponible.
     useEffect(() => {
-        // En una aplicación real, se usarían fechas de inicio y fin aquí.
-        // Aquí simulamos una consulta amplia para poblar el dashboard.
-        const today = new Date().toISOString().split('T')[0];
-        const lastMonth = new Date(new Date().setMonth(new Date().getMonth() - 1)).toISOString().split('T')[0];
-        
-        const estadoFiltro = user?.rol === 'Coordinador' ? 'REVISION' : ''; // Coordinador ve solo REVISION
-        
-        const fetchExpedientes = async () => {
-            try {
-                const response = await API.get('/expedientes/reporte', {
-                    params: {
-                        fechaInicio: lastMonth,
-                        fechaFin: today,
-                        estado: estadoFiltro // Filtra por REVISION para Coordinador
-                    }
-                });
-                setExpedientes(response.data);
-            } catch (err) {
-                setError('Error al cargar la lista de expedientes.');
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchExpedientes();
-    }, [user]);
-
-    const handleSendToReview = async (id) => {
-        // Lógica para enviar a REVISION (PUT /expedientes/:id/revision)
-        if (window.confirm(`¿Seguro que desea enviar el expediente #${id} a revisión?`)) {
-            try {
-                setLoading(true);
-                await API.put(`/expedientes/${id}/revision`);
-                alert('Expediente enviado a revisión.');
-                // Recargar lista
-                setExpedientes(expedientes.filter(exp => exp.ID_Expediente !== id)); 
-            } catch (err) {
-                alert('Error al enviar: ' + (err.response?.data?.mensaje || err.message));
-            } finally {
-                setLoading(false);
-            }
+        if (usuario && usuario.Rol) {
+            fetchExpedientes();
         }
-    };
+    }, [usuario]); // Depende del objeto usuario para asegurar que se ejecute después del login
 
-    const handleViewExpediente = (expediente) => {
-        if (user.rol === 'Coordinador' && expediente.Estado === 'REVISION') {
-            navigate(`/revision/${expediente.ID_Expediente}`);
-        } else {
-            // Asume que la edición y vista de indicios se maneja en esta ruta
-            navigate(`/expedientes/editar/${expediente.ID_Expediente}`); 
-        }
-    };
-
+    // Título y encabezado de acción
+    const dashboardTitle = 
+        usuario?.Rol === 'Coordinador' 
+        ? 'Expedientes Pendientes de Revisión' 
+        : `Mis Expedientes Registrados`;
+        
+    const actionHeader = usuario?.Rol === 'Coordinador' ? 'Acción de Revisión' : 'Acciones de Edición';
 
     return (
-        <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                <Typography variant="h4" component="h1">
-                    {user?.rol === 'Coordinador' ? 'Expedientes Pendientes de Revisión' : 'Mi Dashboard de Expedientes'}
-                </Typography>
-                
-                {user?.rol === 'Tecnico' && (
-                    <Button 
-                        variant="contained" 
-                        color="primary" 
-                        startIcon={<AddIcon />}
+        <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <FolderIcon color="primary" sx={{ fontSize: 40 }} />
+                    <Typography variant="h4" fontWeight="bold">
+                        {dashboardTitle}
+                    </Typography>
+                </Box>
+                {usuario?.Rol === 'Tecnico' && (
+                    <Button
+                        variant="contained"
+                        color="success"
+                        startIcon={<AddCircleOutlineIcon />}
                         onClick={() => navigate('/expedientes/nuevo')}
                     >
-                        Crear Nuevo Expediente
+                        Registrar Nuevo Expediente
                     </Button>
                 )}
             </Box>
+            
+            {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
-            {loading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress /></Box>}
-            {error && <Alert severity="error">{error}</Alert>}
-
-            {!loading && expedientes.length > 0 && (
-                <TableContainer component={Paper}>
+            <Paper elevation={3} sx={{ p: 2 }}>
+                <TableContainer>
                     <Table>
                         <TableHead>
-                            <TableRow>
+                            <TableRow sx={{ backgroundColor: '#f5ffef' }}>
                                 <TableCell>ID</TableCell>
+                                <TableCell>Datos Generales</TableCell>
                                 <TableCell>Técnico</TableCell>
                                 <TableCell>Fecha Registro</TableCell>
                                 <TableCell>Estado</TableCell>
-                                <TableCell>Acciones</TableCell>
+                                <TableCell>Indicios</TableCell>
+                                <TableCell>{actionHeader}</TableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>
-                            {expedientes.map((exp) => (
-                                <TableRow key={exp.ID_Expediente}>
-                                    <TableCell>{exp.ID_Expediente}</TableCell>
-                                    <TableCell>{exp.Tecnico_Registro}</TableCell>
-                                    <TableCell>{new Date(exp.Fecha_Registro).toLocaleDateString()}</TableCell>
-                                    <TableCell>
-                                        <Typography variant="caption" sx={{ color: exp.Estado === 'RECHAZADO' ? 'red' : exp.Estado === 'APROBADO' ? 'green' : 'blue' }}>
-                                            {exp.Estado}
-                                        </Typography>
+                            {loading && (
+                                <TableRow><TableCell colSpan={7} align="center"><CircularProgress size={24} /></TableCell></TableRow>
+                            )}
+                            
+                            {!loading && expedientes.length > 0 && expedientes.map((expediente) => (
+                                // 🔑 Mapeo de propiedades EXACTAS
+                                <TableRow key={expediente.ID_Expediente} hover> 
+                                    <TableCell>{expediente.ID_Expediente}</TableCell>
+                                    <TableCell sx={{ maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                        {expediente.Datos_Generales}
                                     </TableCell>
+                                    <TableCell>{expediente.Tecnico_Registro}</TableCell>
+                                    <TableCell>{expediente.Fecha_Registro}</TableCell>
                                     <TableCell>
-                                        <Button size="small" startIcon={<VisibilityIcon />} onClick={() => handleViewExpediente(exp)}>
-                                            {user?.rol === 'Coordinador' ? 'Revisar' : 'Ver/Editar'}
-                                        </Button>
-                                        {user?.rol === 'Tecnico' && exp.Estado === 'REGISTRADO' && (
-                                            <Button size="small" startIcon={<SendIcon />} onClick={() => handleSendToReview(exp.ID_Expediente)} sx={{ ml: 1 }}>
-                                                Enviar a Revisión
+                                        <Box component="span" sx={{
+                                            color: expediente.Estado === 'REVISION' ? 'orange' : 
+                                                   expediente.Estado === 'APROBADO' ? 'green' : 'blue',
+                                            fontWeight: 'bold'
+                                        }}>
+                                            {expediente.Estado}
+                                        </Box>
+                                    </TableCell>
+                                    <TableCell>{expediente.Total_Indicios}</TableCell>
+                                    <TableCell>
+                                        {/* Acciones de Coordinador */}
+                                        {usuario?.Rol === 'Coordinador' && expediente.Estado === 'REVISION' && (
+                                            <Button size="small" variant="contained" color="primary" startIcon={<CheckCircleIcon />}>
+                                                Revisar
+                                            </Button>
+                                        )}
+                                        {/* Acciones de Técnico */}
+                                        {usuario?.Rol === 'Tecnico' && (
+                                            <Button size="small" variant="outlined" color="info" onClick={() => navigate(`/expedientes/editar/${expediente.ID_Expediente}`)}>
+                                                Ver/Editar
                                             </Button>
                                         )}
                                     </TableCell>
                                 </TableRow>
                             ))}
+                            
+                            {!loading && expedientes.length === 0 && (
+                                <TableRow>
+                                    <TableCell colSpan={7} align="center" sx={{ fontStyle: 'italic', color: 'gray' }}>
+                                        No hay expedientes para mostrar en este momento.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+
                         </TableBody>
                     </Table>
                 </TableContainer>
-            )}
-
-            {!loading && expedientes.length === 0 && (
-                <Alert severity="info">No hay expedientes {user?.rol === 'Coordinador' ? 'pendientes de revisión' : 'registrados'} en este momento.</Alert>
-            )}
+            </Paper>
         </Container>
     );
 };

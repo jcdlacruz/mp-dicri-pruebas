@@ -39,15 +39,18 @@ const LoginPage = () => {
     };
 
     return (
-        <Container component="main" maxWidth="xs">
-            <Box
-                sx={{
-                    marginTop: 8,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                }}
-            >
+        <Container 
+                    component="main" 
+                    maxWidth="xs"
+                    sx={{
+                        height: '100vh',             // 1. Asegura la altura total de la vista
+                        display: 'flex',             // 2. Habilita Flexbox
+                        flexDirection: 'column',     // 3. Permite alinear el contenido como una columna
+                        justifyContent: 'center',    // 4. Centra verticalmente el contenido
+                        alignItems: 'center',        // 5. Centra horizontalmente el contenido
+                        padding: 0                   // Opcional: Elimina padding si es necesario
+                    }}
+                >
                 <Card sx={{ p: 4, width: '100%' }}>
                     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 2 }}>
                         <LockOpenIcon color="primary" sx={{ fontSize: 40, mb: 1 }} />
@@ -97,7 +100,6 @@ const LoginPage = () => {
                         </Button>
                     </Box>
                 </Card>
-            </Box>
         </Container>
     );
 };

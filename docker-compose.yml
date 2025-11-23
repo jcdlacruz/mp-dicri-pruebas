@@ -17,25 +17,40 @@ services:
       - sqlserver_data:/var/opt/mssql 
     restart: always
 
-# Definición de los volúmenes (para persistencia de datos)
+  # 2. Servicio de Backend (API)
+  backend:
+    container_name: dicri-backend
+    ports:
+      - "3000:3000"
+
+    environment:
+      # Pasa las variables de entorno, incluyendo la clave DB_SERVER: db
+      DB_USER: "SA"
+      DB_PASSWORD: "MpDicriPrueba2025@"
+      DB_SERVER: db 
+      DB_DATABASE: "DICRIPRUEBA"
+      JWT_SECRET: "MpDicriPrueba2025@@"
+      PORT: 3000
+    depends_on:
+      - db 
+    restart: always
+
+    build:
+      context: ./backend # Ruta al Dockerfile
+      dockerfile: Dockerfile
+
+# 3. Frontend: ReactJS con Nginx
+  frontend:
+    build:
+      context: ./frontend/dicri-frontend # Ruta a la carpeta de React
+      dockerfile: Dockerfile
+    container_name: dicri-frontend
+    ports:
+      - "80:80" # El acceso final será http://localhost
+    depends_on:
+      - backend # Espera a que el Backend inicie para que el Frontend pueda hacer solicitudes
+    restart: always
+
+  # Definición de los volúmenes (para persistencia de datos)
 volumes:
   sqlserver_data: {}
-
-# 2. Servicio de Backend (API)
-backend:
-  build:
-    context: ./backend # Ruta al Dockerfile
-    dockerfile: Dockerfile
-  ports:
-    - "3000:3000"
-  environment:
-    # Pasa las variables de entorno, incluyendo la clave DB_SERVER: db
-    DB_USER: ${DB_USER}
-    DB_PASSWORD: ${DB_PASSWORD}
-    DB_SERVER: db 
-    DB_DATABASE: ${DB_DATABASE}
-    JWT_SECRET: ${JWT_SECRET}
-    PORT: 3000
-  depends_on:
-    - db 
-  restart: always

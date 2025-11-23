@@ -1,53 +1,57 @@
+-- =======================================================
+-- SP_InsertarIndicio
+-- Propósito: Inserta un nuevo indicio y actualiza el estado del expediente si fue RECHAZADO.
+-- Parámetros: 
+--   @IDExpediente (INT): ID del expediente padre.
+--   @Descripcion (NVARCHAR(MAX)): Descripción del indicio.
+--   @Ubicacion (NVARCHAR(255)): Ubicación específica.
+--   @IDTecnicoRegistro (INT): ID del usuario técnico que registra.
+-- (Otros campos como Color, Tamanio, Peso son opcionales y pueden ser NULL)
+-- =======================================================
 CREATE PROCEDURE SP_InsertarIndicio
-    @ID_Expediente INT,
+    @IDExpediente INT,
     @Descripcion NVARCHAR(MAX),
+    @Ubicacion NVARCHAR(255),
+    @IDTecnicoRegistro INT,
+    -- Campos Opcionales (para asegurar compatibilidad con el modelo de DB completo)
     @Color VARCHAR(50) = NULL,
     @Tamanio VARCHAR(50) = NULL,
-    @Peso DECIMAL(10, 2) = NULL,
-    @Ubicacion NVARCHAR(255),
-    @ID_Tecnico_Registro INT
+    @Peso DECIMAL(10, 2) = NULL 
 AS
 BEGIN
     SET NOCOUNT ON;
-    DECLARE @EstadoExpediente VARCHAR(50);
 
-    -- 1. Verificar el estado del expediente
-    SELECT @EstadoExpediente = Estado
-    FROM Expediente
-    WHERE ID_Expediente = @ID_Expediente;
-
-    -- 2. Validación de existencia y estado
-    IF @EstadoExpediente IS NULL
-    BEGIN
-        RAISERROR('El Expediente especificado no existe.', 16, 1);
-        RETURN;
-    END
-
-    IF @EstadoExpediente IN ('APROBADO')
-    BEGIN
-        RAISERROR('No se pueden registrar indicios en un expediente APROBADO.', 16, 1);
-        RETURN;
-    END
-
-    -- 3. Inserción del nuevo indicio
+    -- 1. Insertar el nuevo Indicio
     INSERT INTO Indicio (
-        ID_Expediente, Descripcion, Color, Tamanio, Peso, Ubicacion, ID_Tecnico_Registro
+        ID_Expediente,
+        Descripcion,
+        Ubicacion,
+        ID_Tecnico_Registro,
+        Fecha_Registro,
+        Color, 
+        Tamanio, 
+        Peso
     )
     VALUES (
-        @ID_Expediente, @Descripcion, @Color, @Tamanio, @Peso, @Ubicacion, @ID_Tecnico_Registro
+        @IDExpediente,
+        @Descripcion,
+        @Ubicacion,
+        @IDTecnicoRegistro,
+        GETDATE(),
+        @Color, 
+        @Tamanio, 
+        @Peso
     );
-    
-    -- 4. Actualizar el estado del expediente a 'REGISTRADO' si estaba 'RECHAZADO' 
-    -- (para permitir al técnico corregir y volver a subir)
-    IF @EstadoExpediente = 'RECHAZADO'
-    BEGIN
-        UPDATE Expediente
-        SET Estado = 'REGISTRADO', 
-            Fecha_Actualizacion = GETDATE(),
-            Justificacion_Rechazo = NULL -- Limpiar la justificación de rechazo al modificar
-        WHERE ID_Expediente = @ID_Expediente;
-    END
 
-    SELECT SCOPE_IDENTITY() AS NuevoID_Indicio;
+    -- 2. Lógica de Negocio: Si el Expediente estaba RECHAZADO, 
+    -- debe revertirse a REGISTRADO para permitir la corrección.
+    UPDATE Expediente
+    SET 
+        Estado = 'REGISTRADO',
+        Justificacion_Rechazo = NULL -- Limpiamos la justificación
+    WHERE 
+        ID_Expediente = @IDExpediente
+        AND Estado = 'RECHAZADO';
+
 END
 GO
