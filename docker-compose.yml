@@ -1,0 +1,22 @@
+#version: '3.8' Se elimina ya que causa confusion al levantar el docker
+
+services:
+  # 1. Servicio de Base de Datos (SQL Server)
+  db:
+    image: mcr.microsoft.com/mssql/server:2019-latest # Imagen oficial de Microsoft SQL Server
+    container_name: dicri-sqlserver
+    environment:
+      # Aceptación de la Licencia de Usuario Final
+      ACCEPT_EULA: "Y"
+      # Contraseña para el usuario 'SA'.
+      SA_PASSWORD: "MpDicriPrueba2025@" 
+    ports:
+      - "1433:1433" # Mapea el puerto 1433 del contenedor al puerto 1433 de mi pc
+    volumes:
+      # Este volumen asegura que los datos de la DB persistan aunque se elimine el contenedor
+      - sqlserver_data:/var/opt/mssql 
+    restart: always
+
+# Definición de los volúmenes (para persistencia de datos)
+volumes:
+  sqlserver_data: {}
