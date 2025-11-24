@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
-import { AuthContext } from '../context/AuthContext'; // 🔑 Importa tu contexto
+import { AuthContext } from '../context/AuthContext';
 import { 
     Container, Typography, Box, Alert, CircularProgress,
     Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Button 
@@ -14,15 +14,14 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 
 const DashboardPage = () => {
     const navigate = useNavigate();
-    const { usuario } = useContext(AuthContext); 
+    const { user } = useContext(AuthContext);
     
     const [expedientes, setExpedientes] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
     const fetchExpedientes = async () => {
-        // Detener si el usuario no está cargado
-        if (!usuario || !usuario.Rol) {
+        if (!user || !user.rol) {
             setLoading(false);
             return;
         }
@@ -30,22 +29,19 @@ const DashboardPage = () => {
         setLoading(true);
         setError(null);
         
-        // Determina el filtro: Coordinador='REVISION', Técnico='' (todos sus)
-        const estadoFiltro = usuario.Rol === 'Coordinador' ? 'REVISION' : ''; 
+        // Determina el filtro: Coordinador='REVISION', Técnico='' (todos sus expedientes)
+        const estadoFiltro = user.rol === 'Coordinador' ? 'REVISION' : ''; 
         
         try {
-            const response = await API.get('/expedientes/reporte', {
-                params: {
-                    estado: estadoFiltro,
-                }
-            });
+            const params = estadoFiltro ? { estado: estadoFiltro } : {};
             
-            // 🔑 El JSON ya está validado, solo nos aseguramos de que sea un array
+            const response = await API.get('/expedientes/reporte', { params });
+            
             if (Array.isArray(response.data)) {
-                 setExpedientes(response.data);
+                setExpedientes(response.data);
             } else {
-                 setExpedientes([]);
-                 console.error("API devolvió datos en formato incorrecto (no array):", response.data);
+                setExpedientes([]);
+                console.error("API devolvió datos en formato incorrecto (no array):", response.data);
             }
 
         } catch (err) {
@@ -56,21 +52,21 @@ const DashboardPage = () => {
         }
     };
 
-    // 🔑 El useEffect se dispara solo una vez al cargar el componente, 
-    // y cuando el objeto 'usuario' esté disponible.
     useEffect(() => {
-        if (usuario && usuario.Rol) {
+        if (user && user.rol) {
             fetchExpedientes();
+        } else {
+            setLoading(false);
         }
-    }, [usuario]); // Depende del objeto usuario para asegurar que se ejecute después del login
+    }, [user]);
 
     // Título y encabezado de acción
     const dashboardTitle = 
-        usuario?.Rol === 'Coordinador' 
+        user?.rol === 'Coordinador' 
         ? 'Expedientes Pendientes de Revisión' 
         : `Mis Expedientes Registrados`;
         
-    const actionHeader = usuario?.Rol === 'Coordinador' ? 'Acción de Revisión' : 'Acciones de Edición';
+    const actionHeader = user?.rol === 'Coordinador' ? 'Acción de Revisión' : 'Acciones de Edición';
 
     return (
         <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
@@ -81,7 +77,7 @@ const DashboardPage = () => {
                         {dashboardTitle}
                     </Typography>
                 </Box>
-                {usuario?.Rol === 'Tecnico' && (
+                {user?.rol === 'Tecnico' && (
                     <Button
                         variant="contained"
                         color="success"
@@ -111,11 +107,14 @@ const DashboardPage = () => {
                         </TableHead>
                         <TableBody>
                             {loading && (
-                                <TableRow><TableCell colSpan={7} align="center"><CircularProgress size={24} /></TableCell></TableRow>
+                                <TableRow>
+                                    <TableCell colSpan={7} align="center">
+                                        <CircularProgress size={24} />
+                                    </TableCell>
+                                </TableRow>
                             )}
                             
                             {!loading && expedientes.length > 0 && expedientes.map((expediente) => (
-                                // 🔑 Mapeo de propiedades EXACTAS
                                 <TableRow key={expediente.ID_Expediente} hover> 
                                     <TableCell>{expediente.ID_Expediente}</TableCell>
                                     <TableCell sx={{ maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -126,7 +125,8 @@ const DashboardPage = () => {
                                     <TableCell>
                                         <Box component="span" sx={{
                                             color: expediente.Estado === 'REVISION' ? 'orange' : 
-                                                   expediente.Estado === 'APROBADO' ? 'green' : 'blue',
+                                                   expediente.Estado === 'APROBADO' ? 'green' : 
+                                                   expediente.Estado === 'RECHAZADO' ? 'red' : 'blue',
                                             fontWeight: 'bold'
                                         }}>
                                             {expediente.Estado}
@@ -135,14 +135,25 @@ const DashboardPage = () => {
                                     <TableCell>{expediente.Total_Indicios}</TableCell>
                                     <TableCell>
                                         {/* Acciones de Coordinador */}
-                                        {usuario?.Rol === 'Coordinador' && expediente.Estado === 'REVISION' && (
-                                            <Button size="small" variant="contained" color="primary" startIcon={<CheckCircleIcon />}>
+                                        {user?.rol === 'Coordinador' && expediente.Estado === 'REVISION' && (
+                                            <Button 
+                                                size="small" 
+                                                variant="contained" 
+                                                color="primary" 
+                                                startIcon={<CheckCircleIcon />}
+                                                onClick={() => navigate(`/expedientes/revisar/${expediente.ID_Expediente}`)}
+                                            >
                                                 Revisar
                                             </Button>
                                         )}
                                         {/* Acciones de Técnico */}
-                                        {usuario?.Rol === 'Tecnico' && (
-                                            <Button size="small" variant="outlined" color="info" onClick={() => navigate(`/expedientes/editar/${expediente.ID_Expediente}`)}>
+                                        {user?.rol === 'Tecnico' && (
+                                            <Button 
+                                                size="small" 
+                                                variant="outlined" 
+                                                color="info" 
+                                                onClick={() => navigate(`/expedientes/editar/${expediente.ID_Expediente}`)}
+                                            >
                                                 Ver/Editar
                                             </Button>
                                         )}

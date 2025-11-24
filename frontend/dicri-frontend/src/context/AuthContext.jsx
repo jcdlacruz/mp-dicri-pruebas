@@ -2,7 +2,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import API from '../services/api';
 
-const AuthContext = createContext();
+// 🔥 EXPORTAR AuthContext para que pueda ser importado
+export const AuthContext = createContext();
 
 export const useAuth = () => useContext(AuthContext);
 

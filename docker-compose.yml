@@ -3,17 +3,14 @@
 services:
   # 1. Servicio de Base de Datos (SQL Server)
   db:
-    image: mcr.microsoft.com/mssql/server:2019-latest # Imagen oficial de Microsoft SQL Server
+    image: mcr.microsoft.com/mssql/server:2019-latest
     container_name: dicri-sqlserver
     environment:
-      # Aceptación de la Licencia de Usuario Final
       ACCEPT_EULA: "Y"
-      # Contraseña para el usuario 'SA'.
       SA_PASSWORD: "MpDicriPrueba2025@" 
     ports:
-      - "1433:1433" # Mapea el puerto 1433 del contenedor al puerto 1433 de mi pc
+      - "1433:1433"
     volumes:
-      # Este volumen asegura que los datos de la DB persistan aunque se elimine el contenedor
       - sqlserver_data:/var/opt/mssql 
     restart: always
 
@@ -22,9 +19,7 @@ services:
     container_name: dicri-backend
     ports:
       - "3000:3000"
-
     environment:
-      # Pasa las variables de entorno, incluyendo la clave DB_SERVER: db
       DB_USER: "SA"
       DB_PASSWORD: "MpDicriPrueba2025@"
       DB_SERVER: db 
@@ -34,23 +29,29 @@ services:
     depends_on:
       - db 
     restart: always
-
     build:
-      context: ./backend # Ruta al Dockerfile
+      context: ./backend
       dockerfile: Dockerfile
+    # 🔥 AGREGAR VOLUMEN PARA BACKEND (desarrollo)
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
 
-# 3. Frontend: ReactJS con Nginx
+  # 3. Frontend: ReactJS con Nginx
   frontend:
     build:
-      context: ./frontend/dicri-frontend # Ruta a la carpeta de React
+      context: ./frontend/dicri-frontend
       dockerfile: Dockerfile
     container_name: dicri-frontend
     ports:
-      - "80:80" # El acceso final será http://localhost
+      - "80:80"
     depends_on:
-      - backend # Espera a que el Backend inicie para que el Frontend pueda hacer solicitudes
+      - backend
     restart: always
+    # 🔥 AGREGAR VOLUMEN PARA FRONTEND (desarrollo)
+    volumes:
+      - ./frontend/dicri-frontend:/app
+      - /app/node_modules
 
-  # Definición de los volúmenes (para persistencia de datos)
 volumes:
   sqlserver_data: {}

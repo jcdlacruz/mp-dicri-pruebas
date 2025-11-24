@@ -1,5 +1,6 @@
 # ETAPA 1: Construcción de la aplicación React (Vite)
-FROM node:18-alpine AS build
+# 🔥 CAMBIO: node:18-alpine → node:20-alpine
+FROM node:20-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm install

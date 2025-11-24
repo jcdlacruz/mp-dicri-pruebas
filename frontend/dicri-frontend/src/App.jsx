@@ -3,6 +3,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import Navbar from './components/Navbar';
 
 // Vistas
 import LoginPage from './pages/LoginPage';
@@ -17,22 +18,22 @@ function App() {
     <Router>
       <AuthProvider>
         <Routes>
-          {/* Rutas Públicas */}
+          {/* Rutas Públicas (sin Navbar) */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
-          <Route path="/" element={<Navigate to="/dashboard" />} />
-
-          {/* Rutas Protegidas (Requiere solo estar logueado) */}
+          
+          {/* Rutas Protegidas (con Navbar) */}
           <Route element={<ProtectedRoute />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/expedientes/nuevo" element={<ExpedienteFormPage />} />
-            <Route path="/expedientes/editar/:id" element={<ExpedienteFormPage />} />
+            <Route path="/" element={<Navigate to="/dashboard" />} />
+            <Route path="/dashboard" element={<><Navbar /><DashboardPage /></>} />
+            <Route path="/expedientes/nuevo" element={<><Navbar /><ExpedienteFormPage /></>} />
+            <Route path="/expedientes/editar/:id" element={<><Navbar /><ExpedienteFormPage /></>} />
+            <Route path="/reportes" element={<><Navbar /><ReportesPage /></>} />
           </Route>
 
           {/* Rutas Protegidas (Requiere rol de Coordinador) */}
           <Route element={<ProtectedRoute allowedRoles={['Coordinador']} />}>
-            <Route path="/revision" element={<RevisionPage />} />
-            <Route path="/reportes" element={<ReportesPage />} />
+            <Route path="/expedientes/revisar/:id" element={<><Navbar /><RevisionPage /></>} />
           </Route>
 
           {/* Ruta Catch-all (404) */}

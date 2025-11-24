@@ -12,16 +12,6 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- 🔑 CORRECCIÓN DEL RANGO DE FECHAS POR DEFECTO
-    -- Usar una fecha muy antigua si @FechaInicio es NULL
-    IF @FechaInicio IS NULL
-        SET @FechaInicio = '2000-01-01'; 
-    
-    -- Usar una fecha futura si @FechaFin es NULL
-    IF @FechaFin IS NULL
-        SET @FechaFin = DATEADD(year, 10, GETDATE()); 
-
-    -- Resto del SP (Lógica de SELECT y WHERE)
     SELECT
         E.ID_Expediente,
         E.Datos_Generales,
@@ -35,12 +25,13 @@ BEGIN
     INNER JOIN 
         Usuario U ON E.ID_Tecnico_Registro = U.ID_Usuario
     WHERE
-        -- 🔑 LA FECHA DE REGISTRO DEBE ESTAR DENTRO DEL RANGO
-        E.Fecha_Registro >= @FechaInicio
-        AND E.Fecha_Registro <= @FechaFin
-        -- Filtro por Estado (robusto a NULL o '')
+        -- 🔥 Si @FechaInicio es NULL, no filtrar. Si no, comparar solo la parte de fecha
+        (@FechaInicio IS NULL OR CAST(E.Fecha_Registro AS DATE) >= @FechaInicio)
+        -- 🔥 Si @FechaFin es NULL, no filtrar. Si no, comparar solo la parte de fecha
+        AND (@FechaFin IS NULL OR CAST(E.Fecha_Registro AS DATE) <= @FechaFin)
+        -- Filtro por Estado
         AND (@Estado IS NULL OR @Estado = '' OR E.Estado = @Estado)
-        -- Filtro por Usuario
+        -- Filtro por Usuario (Técnico con ID 2)
         AND (@IDUsuarioConsulta IS NULL OR E.ID_Tecnico_Registro = @IDUsuarioConsulta) 
     ORDER BY
         E.Fecha_Registro DESC;

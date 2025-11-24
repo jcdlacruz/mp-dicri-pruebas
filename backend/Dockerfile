@@ -1,5 +1,5 @@
 # backend/Dockerfile
-FROM node:18-alpine
+FROM node:20-alpine AS build
 WORKDIR /usr/src/app
 
 # Instalar dependencias

@@ -123,40 +123,109 @@ const aprobarRechazarExpediente = async (req, res) => {
 // 5. ENDPOINT: GET /api/expedientes/reporte
 // Genera reportes filtrados (Rol: Coordinador o Técnico)
 // =======================================================
-const getReporte = async (req, res) => {
+// =======================================================
+// 5. ENDPOINT: GET /api/expedientes/reporte
+// Genera reportes filtrados (Rol: Coordinador o Técnico)
+// =======================================================
+    const getReporte = async (req, res) => {
     const { fechaInicio, fechaFin, estado } = req.query; 
     
-    // 🔑 OBTENER EL ID DEL USUARIO DESDE EL TOKEN
     const { ID_Usuario, Rol } = req.usuario; 
-
-    // Solo los Técnicos deben filtrar por sus expedientes. El Coordinador ve TODOS.
     const idUsuarioConsulta = (Rol === 'Tecnico' || Rol === 'Administrador') ? ID_Usuario : null;
 
     try {
         const params = {
-            FechaInicio: { type: sql.Date, value: fechaInicio ? new Date(fechaInicio) : null },
-            FechaFin: { type: sql.Date, value: fechaFin ? new Date(fechaFin) : null },
-            Estado: { type: sql.VarChar(50), value: estado || null },
-            
-            // 🔑 NUEVO PARÁMETRO: ID del usuario logueado (null si es Coordinador)
+            FechaInicio: { 
+                type: sql.Date, 
+                value: (fechaInicio && fechaInicio.trim() !== '') ? new Date(fechaInicio) : null 
+            },
+            FechaFin: { 
+                type: sql.Date, 
+                value: (fechaFin && fechaFin.trim() !== '') ? new Date(fechaFin) : null 
+            },
+            Estado: { 
+                type: sql.VarChar(50), 
+                value: (estado && estado.trim() !== '') ? estado : null 
+            },
             IDUsuarioConsulta: { type: sql.Int, value: idUsuarioConsulta } 
         };
         
-        const reportes = await executeSP('SP_GetReporteExpedientes', params); 
+        console.log('📊 Ejecutando SP_GetReporteExpedientes con params:', {
+            FechaInicio: params.FechaInicio.value,
+            FechaFin: params.FechaFin.value,
+            Estado: params.Estado.value,
+            IDUsuarioConsulta: params.IDUsuarioConsulta.value
+        });
         
-        res.status(200).json(reportes[0] || []); 
+        const reportes = await executeSP('SP_GetReporteExpedientes', params); 
+                
+        console.log(`✅ Expedientes encontrados: ${reportes[0]?.length || 0}`);
+        
+        res.status(200).json(reportes || []); 
 
     } catch (error) {
-        console.error("Error FATAL al generar reporte:", error.message);
-        res.status(200).json([]); 
+        console.error("❌ Error FATAL al generar reporte:", error.message);
+        console.error("Stack:", error.stack);
+        res.status(500).json({ 
+            mensaje: 'Error al generar reporte', 
+            error: error.message 
+        }); 
     }
 };
 
+// Al final del archivo, ANTES del module.exports
+const getExpedienteById = async (req, res) => {
+    const { id } = req.params;
+    const { ID_Usuario, Rol } = req.usuario;
 
+    try {
+        const params = {
+            IDExpediente: { type: sql.Int, value: parseInt(id) }
+        };
+
+        console.log(`🔍 Consultando expediente ID: ${id}`);
+
+        const result = await executeSP('SP_GetExpedienteById', params);
+
+        if (!result || result.length === 0 || !result[0] || result[0].length === 0) {
+            return res.status(404).json({ mensaje: 'Expediente no encontrado.' });
+        }
+
+        const expediente = result[0][0]; // Primer resultado (datos del expediente)
+        const indicios = result[1] || []; // Segundo resultado (indicios)
+
+        // Verificar permisos: Técnico solo puede ver sus propios expedientes
+        if (Rol === 'Tecnico' && expediente.ID_Tecnico_Registro !== ID_Usuario) {
+            return res.status(403).json({ 
+                mensaje: 'No tiene permisos para ver este expediente.' 
+            });
+        }
+
+        // Combinar datos
+        const expedienteCompleto = {
+            ...expediente,
+            Indicios: indicios
+        };
+
+        console.log(`✅ Expediente encontrado con ${indicios.length} indicios`);
+
+        res.status(200).json(expedienteCompleto);
+
+    } catch (error) {
+        console.error("❌ Error al obtener expediente:", error.message);
+        res.status(500).json({ 
+            mensaje: 'Error al obtener el expediente.', 
+            error: error.message 
+        });
+    }
+};
+
+// Actualiza el module.exports
 module.exports = {
     crearExpediente,
     registrarIndicio,
     enviarARevision,
     aprobarRechazarExpediente,
-    getReporte
+    getReporte,
+    getExpedienteById  // 🔥 AGREGAR
 };

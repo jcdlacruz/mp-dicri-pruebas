@@ -19,8 +19,8 @@ const ReportesPage = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [filtros, setFiltros] = useState({
-        fechaInicio: new Date().toISOString().split('T')[0],
-        fechaFin: new Date().toISOString().split('T')[0],
+        fechaInicio: '', //new Date().toISOString().split('T')[0],
+        fechaFin: '',//new Date().toISOString().split('T')[0],
         estado: '', // Vacío para todos
     });
 
@@ -29,16 +29,13 @@ const ReportesPage = () => {
     };
 
     const handleGenerateReport = async () => {
-        if (!filtros.fechaInicio || !filtros.fechaFin) {
-            alert('Las fechas de inicio y fin son obligatorias.');
-            return;
-        }
+        // ✅ Ya no requerimos fechas obligatorias
         setLoading(true);
         setError(null);
 
         try {
             const response = await API.get('/expedientes/reporte', {
-                params: filtros // { fechaInicio, fechaFin, estado }
+                params: filtros
             });
             setReportData(response.data);
         } catch (err) {

@@ -15,6 +15,11 @@ API.interceptors.request.use(config => {
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
+    
+    // 🔍 DEBUG: Ver qué parámetros se están enviando
+    console.log('📤 REQUEST:', config.method.toUpperCase(), config.url);
+    console.log('📦 Params:', config.params);
+    
     return config;
 }, error => {
     return Promise.reject(error);

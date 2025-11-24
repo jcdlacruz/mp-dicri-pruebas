@@ -7,11 +7,17 @@ const {
     registrarIndicio, 
     enviarARevision,
     aprobarRechazarExpediente,
-    getReporte 
+    getReporte,
+    getExpedienteById  // 🔥 NUEVO: Importar el método
 } = require('../controllers/expedienteController');
 
 // Todas las rutas a partir de aquí requieren token de autenticación
 router.use(protect); 
+
+// ⚠️ IMPORTANTE: Las rutas específicas DEBEN ir ANTES de las rutas con parámetros dinámicos
+
+// Rutas de Reportes (debe ir ANTES de /:id)
+router.get('/reporte', getReporte); // Obtiene reportes filtrados
 
 // Rutas de Técnico (y Coordinador, si necesita registrar)
 router.post('/', crearExpediente); // Crea un nuevo expediente
@@ -21,7 +27,7 @@ router.put('/:expedienteId/revision', enviarARevision); // El técnico envía a 
 // Rutas de Coordinador
 router.put('/revisar/:expedienteId', isCoordinador, aprobarRechazarExpediente); // Aprueba o Rechaza
 
-// Rutas de Reportes (Consulta para Coordinador o ambos, dependiendo del criterio)
-router.get('/reporte', getReporte); // Obtiene reportes filtrados
+// 🔥 NUEVO: Obtener un expediente por ID (debe ir AL FINAL para evitar conflictos)
+router.get('/:id', getExpedienteById); // Obtiene un expediente específico con sus indicios
 
 module.exports = router;
